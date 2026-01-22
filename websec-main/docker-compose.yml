@@ -1,0 +1,46 @@
+
+
+services:
+  # 1. Cơ sở dữ liệu PostgreSQL (Dùng chung cho cả App và Keycloak)
+  postgres_db:
+    image: postgres:15
+    container_name: websec_postgres
+    environment:
+      POSTGRES_DB: websec_db      # Tên Database
+      POSTGRES_USER: user         # Tài khoản (Khớp với backend/application.properties)
+      POSTGRES_PASSWORD: password # Mật khẩu (Khớp với backend/application.properties)
+    ports:
+      - "5432:5432"               # Mở port 5432 ra ngoài để Backend kết nối
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - websec_network
+
+  # 2. Keycloak (Hệ thống đăng nhập/phân quyền)
+  keycloak_auth:
+    image: quay.io/keycloak/keycloak:23.0.0
+    container_name: websec_keycloak
+    command: start-dev            # Chạy chế độ Dev (nhanh, không cần HTTPS)
+    environment:
+      KEYCLOAK_ADMIN: admin       # Tài khoản đăng nhập trang quản trị Keycloak
+      KEYCLOAK_ADMIN_PASSWORD: admin
+      # Cấu hình kết nối Database
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres_db:5432/websec_db
+      KC_DB_USERNAME: user
+      KC_DB_PASSWORD: password
+      # Quan trọng: Cho phép truy cập từ bên ngoài
+      KC_HOSTNAME: localhost
+    ports:
+      - "8080:8080"               # Mở port 8080 cho Frontend gọi vào
+    depends_on:
+      - postgres_db
+    networks:
+      - websec_network
+
+volumes:
+  postgres_data:
+
+networks:
+  websec_network:
+    driver: bridge
